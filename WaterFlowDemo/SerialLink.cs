@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO.Ports;
 using System.Text;
@@ -18,7 +18,6 @@ namespace WaterFlowDemo
         private SerialPort _port;
         private Thread _reader;
         private volatile bool _running;
-        private DateTime _lastDataAt = DateTime.MinValue;
 
         public event Action<string> LineReceived;
         public event Action<string> Faulted;
@@ -51,7 +50,7 @@ namespace WaterFlowDemo
             BaudRate = baudRate;
             IsOpen = true;
             _running = true;
-            _lastDataAt = DateTime.Now;
+            lock (_sync) { _buffer.Length = 0; }
 
             _reader = new Thread(ReadLoop);
             _reader.IsBackground = true;
@@ -73,7 +72,6 @@ namespace WaterFlowDemo
                     int count = port.Read(_readBuffer, 0, _readBuffer.Length);
                     if (count > 0)
                     {
-                        _lastDataAt = DateTime.Now;
                         Append(Encoding.ASCII.GetString(_readBuffer, 0, count));
                     }
                     else
@@ -83,7 +81,7 @@ namespace WaterFlowDemo
                 }
                 catch (TimeoutException)
                 {
-                    FlushStale();
+                    // A timeout is not a line terminator. Keep incomplete numeric fields.
                 }
                 catch (Exception ex)
                 {
@@ -96,7 +94,7 @@ namespace WaterFlowDemo
             }
         }
 
-        private void Append(string text)
+        internal void Append(string text)
         {
             List<string> lines;
             lock (_sync)
@@ -132,23 +130,6 @@ namespace WaterFlowDemo
             _buffer.Length = 0;
             _buffer.Append(text);
             return lines;
-        }
-
-        private void FlushStale()
-        {
-            string line = null;
-            lock (_sync)
-            {
-                if (_buffer.Length > 0 && (DateTime.Now - _lastDataAt).TotalMilliseconds > 400)
-                {
-                    line = _buffer.ToString().Trim();
-                    _buffer.Length = 0;
-                }
-            }
-            if (!string.IsNullOrEmpty(line))
-            {
-                RaiseLine(line);
-            }
         }
 
         private void RaiseLine(string line)
@@ -206,6 +187,7 @@ namespace WaterFlowDemo
                 try { reader.Join(600); }
                 catch { }
             }
+            lock (_sync) { _buffer.Length = 0; }
         }
 
         public void Dispose()

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -24,6 +24,7 @@ namespace WaterFlowDemo
             _log.AppendLine("------------------------------------------------------------");
 
             ParserTests();
+            AcquisitionRegressionTests();
             MathTests();
             TemperatureTests();
             SampleSequenceTest();
@@ -150,6 +151,51 @@ namespace WaterFlowDemo
 
             result = new SonarLineParser().TryParse("PTR=8103000c T0=1 hitF=12 hitB=0 stF=3 stB=129", out frame);
             Check("调试噪声行被忽略", result == SonarParseResult.None);
+        }
+
+        private static void AcquisitionRegressionTests()
+        {
+            SonarLineParser p = new SonarLineParser();
+            SonarFrame f;
+            p.TryParse("SONAR_DATA,1,100000,60000000,60100000", out f);
+            Check("相同数值的新序号保留",
+                p.TryParse("SONAR_DATA,2,100000,60000000,60100000", out f) == SonarParseResult.Frame);
+            Check("重复序号即使数值变化也不重复计数",
+                p.TryParse("SONAR_DATA,2,1064000,60000000,61064000", out f) == SonarParseResult.Duplicate);
+            Check("迟到旧序号不重放",
+                p.TryParse("SONAR_DATA,1,100000,60000000,60100000", out f) == SonarParseResult.Duplicate);
+            p.TryParse("SONAR_READY,baud=115200,format=SONAR,v2", out f);
+            Check("复位后序号允许重新从1开始",
+                p.TryParse("SONAR_DATA,1,100000,60000000,60100000", out f) == SonarParseResult.Frame);
+            Check("v2必须满足Tr-Tf等于DTOF",
+                p.TryParse("SONAR_DATA,2,100000,60000000,6010000", out f) == SonarParseResult.Invalid);
+            Check("额外字段或粘包拒绝",
+                p.TryParse("SONAR_DATA,2,100000,60000000,60100000,garbage", out f) == SonarParseResult.Invalid);
+            p = new SonarLineParser();
+            Check("无序号的单独F行不缓存", p.TryParse("tof_f=60000000", out f) == SonarParseResult.Invalid);
+            Check("后到B行不能拼接旧F", p.TryParse("tof_b=61000000", out f) == SonarParseResult.Invalid);
+            Check("损坏F字段不能借用B字段的等号",
+                p.TryParse("tof_f BAD,tof_b=60100000", out f) == SonarParseResult.Invalid);
+            Check("同一行B在前也正确解析",
+                p.TryParse("tof_b=60100000,tof_f=60000000", out f) == SonarParseResult.Frame && f.ForwardPs == 60000000);
+            p.TryParse("SONAR_BOOT,26-tof-fix1", out f);
+            Check("启动标识后不回退旧格式", p.TryParse("tof_f=60000000,tof_b=60100000", out f) == SonarParseResult.None);
+            using (SerialLink serial = new SerialLink())
+            {
+                int lines = 0;
+                string line = null;
+                serial.LineReceived += delegate(string value) { lines++; line = value; };
+                serial.Append("SONAR_DATA,1,100000,60000000,601");
+                Check("末字段不完整时不发出帧", lines == 0);
+                serial.Append("00000\r");
+                serial.Append("\n");
+                Check("分块串口数据在终止符处完整发出一次",
+                    lines == 1 && line == "SONAR_DATA,1,100000,60000000,60100000");
+                serial.Append("SONAR_DATA,2,100000,60000000,60");
+                serial.Close();
+                serial.Append("SONAR_DATA,3,100000,60000000,60100000\n");
+                Check("断开时清除半行缓冲", lines == 2 && line.StartsWith("SONAR_DATA,3,"));
+            }
         }
 
         private static void MathTests()
@@ -286,6 +332,7 @@ namespace WaterFlowDemo
         {
             string[] lines = new string[]
             {
+                "SONAR_READY,baud=115200,format=SONAR,v1",
                 "[10:44:07.653]收←◆",
                 "DTOF=906061 , Mtime = 864087",
                 "tof_f =68508424 , tof_b =69668912",
@@ -319,8 +366,8 @@ namespace WaterFlowDemo
                 }
             }
 
-            Check(string.Format(CultureInfo.InvariantCulture, "整段样例日志解析出 4 帧（实际 {0}）", frames), frames == 4);
-            Check("最后一帧取到 69464724 ps", last != null && last.BackwardPs == 69464724);
+            Check(string.Format(CultureInfo.InvariantCulture, "整段样例按序号解析出 3 帧（实际 {0}）", frames), frames == 3);
+            Check("迟到806不覆盖807", last != null && last.Sequence == 807 && last.BackwardPs == 68690552);
 
             if (last != null)
             {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 
 namespace WaterFlowDemo
@@ -36,9 +36,23 @@ namespace WaterFlowDemo
     /// <summary>解析 26 的正式帧格式、旧格式以及 27 的诊断计算行。</summary>
     public sealed class SonarLineParser
     {
-        private const int DuplicateWindowMs = 150;   // 同一帧被重复打印时的判重窗口
-        private const int SonarDataHoldMs = 1200;    // SONAR_DATA 后忽略旧格式，避免重复计数
+        private bool _hasSequence;
+        private bool _sequencedMode;
+        private bool _validateIdentity;
+        private long _lastSequence;
 
+        public void Reset()
+        {
+            _hasSequence = false;
+            _sequencedMode = false;
+            _validateIdentity = false;
+            _lastSequence = 0;
+            _lastDiagnosticSequence = -1;
+            _hitSequence = -1;
+            _diagnosticCyclePs = DefaultDiagnosticCyclePs;
+            Array.Clear(_hitTofPs, 0, _hitTofPs.Length);
+            Array.Clear(_hitStartPs, 0, _hitStartPs.Length);
+        }
         private const int DiagnosticHitCount = 12;
         private const int DiagnosticTrim = 3;
         private const long DefaultDiagnosticCyclePs = 964000;
@@ -48,12 +62,6 @@ namespace WaterFlowDemo
         private readonly long?[,] _hitTofPs = new long?[2, DiagnosticHitCount];
         private readonly long?[] _hitStartPs = new long?[2];
         private long _hitSequence = -1;
-        private DateTime _lastEmit = DateTime.MinValue;
-        private DateTime _lastSonarData = DateTime.MinValue;
-        private double _lastForward = double.NaN;
-        private double _lastBackward = double.NaN;
-        private double _pendingForward = double.NaN;
-        private double _pendingBackward = double.NaN;
 
         public SonarParseResult TryParse(string rawLine, out SonarFrame frame)
         {
@@ -66,6 +74,17 @@ namespace WaterFlowDemo
             string line = rawLine.Trim();
             if (line.Length == 0)
             {
+                return SonarParseResult.None;
+            }
+
+            // A reset starts a new sequence namespace. Numeric equality is not a duplicate.
+            if (line.IndexOf("SONAR_BOOT,", StringComparison.OrdinalIgnoreCase) >= 0
+                || line.IndexOf("SONAR_READY,", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Reset();
+                _sequencedMode = true;
+                _validateIdentity = line.IndexOf(",v2", StringComparison.OrdinalIgnoreCase) >= 0
+                    || line.IndexOf("26-tof-fix1", StringComparison.OrdinalIgnoreCase) >= 0;
                 return SonarParseResult.None;
             }
 
@@ -264,7 +283,7 @@ namespace WaterFlowDemo
         {
             frame = null;
             string[] parts = payload.Split(',');
-            if (parts.Length < 5)
+            if (parts.Length != 5)
             {
                 return SonarParseResult.Invalid;
             }
@@ -282,14 +301,11 @@ namespace WaterFlowDemo
                 return SonarParseResult.Invalid;
             }
 
-            if (!IsPlausible(forward, backward))
+            if (sequence < 0 || !IsPlausible(forward, backward))
             {
                 return SonarParseResult.Invalid;
             }
-
-            _lastSonarData = DateTime.Now;
-            _pendingForward = double.NaN;
-            _pendingBackward = double.NaN;
+            if (_validateIdentity && backward - forward != dtof) return SonarParseResult.Invalid;
 
             SonarParseResult parsed = BuildFrame(sequence, true, forward, backward, out frame);
             if (frame != null)
@@ -304,38 +320,15 @@ namespace WaterFlowDemo
         {
             frame = null;
 
-            double parsedForward = ExtractNumber(payload, "tof_f");
-            double parsedBackward = ExtractNumber(payload, "tof_b");
-            if (!double.IsNaN(parsedForward))
-            {
-                _pendingForward = parsedForward;
-            }
-            if (!double.IsNaN(parsedBackward))
-            {
-                _pendingBackward = parsedBackward;
-            }
-
-            if (double.IsNaN(_pendingForward) || double.IsNaN(_pendingBackward))
+            // Once sequenced protocol appears, do not fall back after an arbitrary timeout.
+            if (_sequencedMode)
             {
                 return SonarParseResult.None;
             }
-            if (!IsPlausible(_pendingForward, _pendingBackward))
-            {
-                _pendingForward = double.NaN;
-                _pendingBackward = double.NaN;
-                return SonarParseResult.Invalid;
-            }
-
-            // 新固件同时打印 SONAR_DATA，忽略旧格式这几行，避免一帧算两次
-            if ((DateTime.Now - _lastSonarData).TotalMilliseconds < SonarDataHoldMs)
-            {
-                return SonarParseResult.None;
-            }
-
-            double forward = _pendingForward;
-            double backward = _pendingBackward;
-            _pendingForward = double.NaN;
-            _pendingBackward = double.NaN;
+            // Separate unsequenced F/B lines cannot be paired reliably after a lost line.
+            double forward = ExtractNumber(payload, "tof_f");
+            double backward = ExtractNumber(payload, "tof_b");
+            if (!IsPlausible(forward, backward)) return SonarParseResult.Invalid;
             return BuildFrame(0, false, forward, backward, out frame);
         }
 
@@ -344,15 +337,17 @@ namespace WaterFlowDemo
             frame = null;
             DateTime now = DateTime.Now;
 
-            if (forward == _lastForward && backward == _lastBackward
-                && (now - _lastEmit).TotalMilliseconds < DuplicateWindowMs)
+            if (hasSequence && _hasSequence && sequence <= _lastSequence)
             {
                 return SonarParseResult.Duplicate;
             }
 
-            _lastEmit = now;
-            _lastForward = forward;
-            _lastBackward = backward;
+            if (hasSequence)
+            {
+                _hasSequence = true;
+                _sequencedMode = true;
+                _lastSequence = sequence;
+            }
 
             frame = new SonarFrame();
             frame.Sequence = sequence;
@@ -376,17 +371,17 @@ namespace WaterFlowDemo
         /// </summary>
         private static string CutToTag(string line)
         {
-            string[] tags = new string[] { "SONAR27_CALC", "SONAR27", "SONAR_DATA", "tof_f", "tof_b", "FLOW_DATA" };
+            string[] tags = new string[] { "SONAR27", "SONAR_DATA,", "tof_f", "tof_b" };
+            int first = -1;
             for (int i = 0; i < tags.Length; i++)
             {
                 int index = line.IndexOf(tags[i], StringComparison.OrdinalIgnoreCase);
                 if (index >= 0)
                 {
-                    string payload = line.Substring(index);
-                    return payload.StartsWith("FLOW_DATA", StringComparison.OrdinalIgnoreCase) ? null : payload;
+                    if (first < 0 || index < first) first = index;
                 }
             }
-            return null;
+            return first < 0 ? null : line.Substring(first);
         }
 
         private static double ExtractNumber(string text, string tag)
@@ -396,8 +391,9 @@ namespace WaterFlowDemo
             {
                 return double.NaN;
             }
-            int equalIndex = text.IndexOf('=', tagIndex + tag.Length);
-            if (equalIndex < 0)
+            int equalIndex = tagIndex + tag.Length;
+            while (equalIndex < text.Length && char.IsWhiteSpace(text[equalIndex])) equalIndex++;
+            if (equalIndex >= text.Length || text[equalIndex] != '=')
             {
                 return double.NaN;
             }
@@ -417,6 +413,9 @@ namespace WaterFlowDemo
             {
                 index++;
             }
+            int after = index;
+            while (after < text.Length && char.IsWhiteSpace(text[after])) after++;
+            if (after < text.Length && text[after] != ',') return double.NaN;
             if (index == start)
             {
                 return double.NaN;

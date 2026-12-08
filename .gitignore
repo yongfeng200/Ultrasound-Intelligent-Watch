@@ -1,0 +1,8 @@
+# Generated files for the standalone TOF fix and its tests.
+__pycache__/
+*.py[cod]
+/tests/*.exe
+/tests/*.o
+/build_tof_fix.log
+/demo-window/26.sonar_lcd_measure/build/
+/firmware/sonar_tof_fix/build/
