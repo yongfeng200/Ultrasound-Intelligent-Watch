@@ -1,0 +1,41 @@
+[2026-12-15 16:39:41]	[info] incremental build: 34 source files changed
+These source files will be recompiled
+---
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\Filter.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\GlobalDef.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserApp.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserClock.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserFlow.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserGpio.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserI2c.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserLcd.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserMeasure.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserMeter.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserRtc.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserTimer.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\UserUart.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\UserSrc\w25q16.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_adc.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_clock.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_exti.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_flash.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_gpio.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_i2c.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_lcd.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_measure.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_power.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_printf.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_rtc.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_spi.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_str_other.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_timer.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_uart.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\driver\ls1d_std_wdg.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\target\ls1d_std_Interrupt.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\target\main.c': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\target\sonar.S': object (.o) file not exist
+'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\28.sonar_meter\target\start.S': object (.o) file not exist
+
+[2026-12-15 16:39:42]	[done]
+	build successfully !
+

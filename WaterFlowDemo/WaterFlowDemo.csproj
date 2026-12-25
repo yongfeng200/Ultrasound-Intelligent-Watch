@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
@@ -59,6 +59,7 @@
     <Compile Include="SerialLink.cs" />
     <Compile Include="SerialPorts.cs" />
     <Compile Include="Temperature.cs" />
+    <Compile Include="MeterLineParser.cs" />
     <Compile Include="SelfTest.cs" />
   </ItemGroup>
   <ItemGroup>

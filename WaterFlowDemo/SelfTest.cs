@@ -24,6 +24,7 @@ namespace WaterFlowDemo
             _log.AppendLine("------------------------------------------------------------");
 
             ParserTests();
+            MeterTests();
             AcquisitionRegressionTests();
             MathTests();
             TemperatureTests();
@@ -151,6 +152,25 @@ namespace WaterFlowDemo
 
             result = new SonarLineParser().TryParse("PTR=8103000c T0=1 hitF=12 hitB=0 stF=3 stB=129", out frame);
             Check("调试噪声行被忽略", result == SonarParseResult.None);
+        }
+
+        private static void MeterTests()
+        {
+            int mv;
+            Check("METER_READY 中的 vbat_mv 可读取",
+                MeterLineParser.TryReadVbatMv(
+                    "METER_READY,vbat_mv=3720,period_min=60,log_cap=4095,log_count=12,log_next=12,log_ready=1",
+                    out mv) && mv == 3720);
+            Check("METER_LOG 中的 vbat_mv 可读取",
+                MeterLineParser.TryReadVbatMv(
+                    "METER_LOG,2026-12-15 16:00,total_ml=1234,vbat_mv=3650,temp_x10=251", out mv)
+                && mv == 3650);
+            Check("运行中周期 METER_VBAT 行可读取",
+                MeterLineParser.TryReadVbatMv("METER_VBAT,vbat_mv=3700", out mv) && mv == 3700);
+            Check("ADC 上电扫描行不当作电池电压",
+                !MeterLineParser.TryReadVbatMv("METER_VBAT,ADC1,raw=2345,adc_mv=1888", out mv));
+            Check("非 METER 行不误报电压",
+                !MeterLineParser.TryReadVbatMv("SONAR_DATA,1,100000,60000000,60100000", out mv));
         }
 
         private static void AcquisitionRegressionTests()

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -18,7 +18,8 @@ namespace WaterFlowDemo
     public partial class MainWindow : Window
     {
         private const int RawLineLimit = 200;
-        private const string RecordHeader = "时间,序号,Tf(us),Tr(us),dT(ns),v(m/s),水温(C),温度raw,DTOF(ps),实测声速(m/s),理论声速(m/s),L(mm),角度(deg),内径(mm),流量(m3/h),零点(ns)";
+        private const int RawBacklogLimit = 600;
+        private const string RecordHeader = "时间,序号,Tf(us),Tr(us),dT(ns),v(m/s),水温(C),温度raw,DTOF(ps),实测声速(m/s),理论声速(m/s),L(mm),角度(deg),内径(mm),流量(m3/h),零点(ns),电压(V)";
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
         private sealed class MeasureRecord
@@ -56,6 +57,9 @@ namespace WaterFlowDemo
         private readonly TemperatureParser _tempParser = new TemperatureParser();
         private readonly object _frameLock = new object();
         private readonly List<string> _rawLines = new List<string>();
+        private readonly List<string> _rawBacklog = new List<string>();
+        private bool _rawPaused;
+        private int _rawSkipped;
         private readonly DispatcherTimer _uiTimer;
 
         private SerialLink _serial;
@@ -64,6 +68,7 @@ namespace WaterFlowDemo
         private int _invalidCount;
         private int _rejectCount;
         private int _lineCount;
+        private int? _vbatMv;
         private DateTime _lastFrameAt = DateTime.MinValue;
         private bool _statusLocked;
 
@@ -389,7 +394,7 @@ namespace WaterFlowDemo
             else if (page == 2)
             {
                 PageTitle.Text = "原始数据";
-                PageSubtitle.Text = "SONAR27 帧均值、原始时差与周期折叠诊断；逐 hit 行见下方";
+                PageSubtitle.Text = "串口收到的全部原始行 · 用于核对 SONAR_DATA 与异常信息";
             }
             else if (page == 3)
             {
@@ -554,6 +559,7 @@ namespace WaterFlowDemo
                 _lineCount = 0;
                 _lastFrameAt = DateTime.MinValue;
                 _parser = new SonarLineParser();
+                ResetMeterVoltage();
 
                 ConnectButton.Content = "断开连接";
                 ConnectButton.Background = DangerBrush;
@@ -606,6 +612,7 @@ namespace WaterFlowDemo
                 return;
             }
 
+            ResetMeterVoltage();
             ForwardInput.IsReadOnly = false;
             ReverseInput.IsReadOnly = false;
             SetBadge(BadgeDemoBg, BadgeDemoFg, "●  演示数据 / 未连接串口");
@@ -680,17 +687,18 @@ namespace WaterFlowDemo
             _lineCount++;
             AppendRawLine(line);
 
-            int diagnosticError = line.IndexOf("SONAR27_ERR,", StringComparison.OrdinalIgnoreCase);
-            if (diagnosticError >= 0)
-            {
-                string[] fields = line.Substring(diagnosticError).Split(new[] { ',' }, 4);
-                DiagStatus.Text = fields.Length >= 3 ? "27 诊断异常：" + fields[2] : "27 诊断异常";
-            }
-            if (diagnosticError >= 0 || line.IndexOf("SONAR_PTR_ERR", StringComparison.OrdinalIgnoreCase) >= 0
+            if (line.IndexOf("SONAR27_ERR,", StringComparison.OrdinalIgnoreCase) >= 0
+                || line.IndexOf("SONAR_PTR_ERR", StringComparison.OrdinalIgnoreCase) >= 0
                 || line.IndexOf("SONAR_TDCCAL_ERR", StringComparison.OrdinalIgnoreCase) >= 0
                 || line.IndexOf("SONAR_REJECT", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 _rejectCount++;
+            }
+
+            int vbatMv;
+            if (MeterLineParser.TryReadVbatMv(line, out vbatMv))
+            {
+                UpdateMeterVoltage(vbatMv);
             }
 
             TemperatureReading temperature;
@@ -703,26 +711,43 @@ namespace WaterFlowDemo
             SonarParseResult result = _parser.TryParse(line, out frame);
             if (result == SonarParseResult.Frame)
             {
-                if (frame.IsDiagnostic)
+                _frameCount++;
+                _lastFrameAt = DateTime.Now;
+                lock (_frameLock)
                 {
-                    _frameCount++;
-                    _lastFrameAt = DateTime.Now;
-                    ApplyDiagnosticFrame(frame);
-                }
-                else
-                {
-                    _frameCount++;
-                    _lastFrameAt = DateTime.Now;
-                    lock (_frameLock)
-                    {
-                        _pendingFrame = frame;
-                    }
+                    _pendingFrame = frame;
                 }
             }
             else if (result == SonarParseResult.Invalid)
             {
                 _invalidCount++;
             }
+        }
+
+        private void UpdateMeterVoltage(int millivolts)
+        {
+            _vbatMv = millivolts;
+            if (VbatBadge == null || VbatText == null)
+            {
+                return;
+            }
+
+            VbatText.Text = string.Format(Invariant, "电压 {0:0.00} V", millivolts / 1000.0);
+            VbatBadge.ToolTip = string.Format(Invariant,
+                "vbat_mv = {0} mV；来自 28 号固件的 METER_* 行，上电、整点和周期上报时更新",
+                millivolts);
+            VbatBadge.Visibility = Visibility.Visible;
+        }
+
+        private void ResetMeterVoltage()
+        {
+            _vbatMv = null;
+            if (VbatBadge == null)
+            {
+                return;
+            }
+            VbatText.Text = "电压 —";
+            VbatBadge.Visibility = Visibility.Collapsed;
         }
 
         private void UiTimer_Tick(object sender, EventArgs e)
@@ -749,37 +774,10 @@ namespace WaterFlowDemo
                 return;
             }
 
-            if (frame.IsDiagnostic)
-            {
-                ApplyDiagnosticFrame(frame);
-                return;
-            }
-
             ForwardInput.Text = (frame.ForwardPs / 1000000.0).ToString("0.000000", Invariant);
             ReverseInput.Text = (frame.BackwardPs / 1000000.0).ToString("0.000000", Invariant);
             Calculate();
             AddRecord(frame);
-        }
-
-        private void ApplyDiagnosticFrame(SonarFrame frame)
-        {
-            DiagStatus.Text = string.Format(Invariant, "27 诊断帧 {0} · {1}", frame.Sequence,
-                frame.DiagnosticUsesAbsoluteTime ? "旧协议：绝对结束时间" : "相对飞行时间");
-            DiagForward.Text = (frame.DiagnosticForwardPs / 1000000.0).ToString("0.000000", Invariant);
-            DiagBackward.Text = (frame.DiagnosticBackwardPs / 1000000.0).ToString("0.000000", Invariant);
-            DiagRawDtof.Text = (frame.RawDtofPs / 1000.0).ToString("0.000", Invariant);
-            DiagPhaseDtof.Text = (frame.PhaseDtofPs / 1000.0).ToString("0.000", Invariant);
-            DiagDetail.Text = string.Format(Invariant,
-                "起始 F/B {0:0.000000}/{1:0.000000} μs · 周期 {2:0.000} μs · 仅供诊断，不进入流量计算",
-                frame.StartForwardPs / 1000000.0, frame.StartBackwardPs / 1000000.0,
-                frame.CyclePs / 1000000.0);
-            if (!frame.DiagnosticUsesAbsoluteTime && frame.AbsoluteForwardPs.HasValue && frame.AbsoluteBackwardPs.HasValue)
-            {
-                DiagDetail.Text += string.Format(Invariant,
-                    "\n绝对结束均值 F/B {0:0.000000}/{1:0.000000} μs · 绝对时差 {2:0.000} ns",
-                    frame.AbsoluteForwardPs.Value / 1000000.0, frame.AbsoluteBackwardPs.Value / 1000000.0,
-                    (frame.AbsoluteBackwardPs.Value - frame.AbsoluteForwardPs.Value) / 1000.0);
-            }
         }
 
         private void UpdateConnectionStatus()
@@ -801,25 +799,21 @@ namespace WaterFlowDemo
             {
                 if (_rejectCount > 0)
                 {
-                    text += string.Format(Invariant, " · 等待 SONAR_DATA（已收到 {0} 行错误帧）", _rejectCount);
                     warn = true;
                 }
-                else
-                {
-                    text += " · 等待数据…";
-                }
+                text += " · 等待数据…";
             }
             else
             {
                 double idle = (DateTime.Now - _lastFrameAt).TotalSeconds;
                 if (idle > 3.0)
                 {
-                    text += string.Format(Invariant, " · 超过 3 秒无有效帧（错误 {0}）", _rejectCount);
+                    text += " · 超过 3 秒无有效帧";
                     warn = true;
                 }
                 else
                 {
-                    text += string.Format(Invariant, " · 最近 {0:0.0} s（错误 {1}）", idle, _rejectCount);
+                    text += string.Format(Invariant, " · 最近 {0:0.0} s", idle);
                 }
             }
 
@@ -1441,8 +1435,46 @@ namespace WaterFlowDemo
             }
         }
 
+        /// <summary>当前“原始数据”页的筛选标签，空串表示不筛选。</summary>
+        private string RawFilterTag()
+        {
+            ComboBoxItem item = RawFilter == null ? null : RawFilter.SelectedItem as ComboBoxItem;
+            return item == null ? "" : Convert.ToString(item.Content, Invariant);
+        }
+
+        private static bool RawLineMatches(string line, string tag)
+        {
+            if (string.IsNullOrEmpty(tag) || tag == "全部")
+            {
+                return true;
+            }
+            if (tag.StartsWith("SONAR（", StringComparison.Ordinal))
+            {
+                return line.IndexOf("SONAR", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            return line.IndexOf(tag, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private void AppendRawLine(string line)
         {
+            if (_rawPaused)
+            {
+                _rawSkipped++;
+                UpdateRawHint();
+                return;
+            }
+
+            _rawBacklog.Add(line);
+            while (_rawBacklog.Count > RawBacklogLimit)
+            {
+                _rawBacklog.RemoveAt(0);
+            }
+            if (!RawLineMatches(line, RawFilterTag()))
+            {
+                UpdateRawHint();
+                return;
+            }
+
             _rawLines.Add(line);
             while (_rawLines.Count > RawLineLimit)
             {
@@ -1450,14 +1482,68 @@ namespace WaterFlowDemo
             }
             RawLog.Text = string.Join(Environment.NewLine, _rawLines.ToArray());
             RawLog.ScrollToEnd();
-            RawHint.Text = string.Format(Invariant, "显示最近 {0} 行 · 共收到 {1} 行", _rawLines.Count, _lineCount);
+            UpdateRawHint();
+        }
+
+        private void UpdateRawHint()
+        {
+            if (RawHint == null)
+            {
+                return;
+            }
+            if (_rawPaused)
+            {
+                RawHint.Text = string.Format(Invariant, "已暂停 · 暂停期间又收到 {0} 行", _rawSkipped);
+                return;
+            }
+            RawHint.Text = string.Format(Invariant, "显示最近 {0} 行 · 已缓存 {1} 行 · 共收到 {2} 行",
+                _rawLines.Count, _rawBacklog.Count, _lineCount);
+        }
+
+        private void RawPause_Click(object sender, RoutedEventArgs e)
+        {
+            _rawPaused = !_rawPaused;
+            if (RawPauseButton != null)
+            {
+                RawPauseButton.Content = _rawPaused ? "继续" : "暂停";
+            }
+            _rawSkipped = 0;
+            UpdateRawHint();
+        }
+
+        private void RawFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (RawLog == null)
+            {
+                return;
+            }
+
+            string tag = RawFilterTag();
+            _rawLines.Clear();
+            for (int i = 0; i < _rawBacklog.Count; i++)
+            {
+                if (!RawLineMatches(_rawBacklog[i], tag))
+                {
+                    continue;
+                }
+                _rawLines.Add(_rawBacklog[i]);
+                while (_rawLines.Count > RawLineLimit)
+                {
+                    _rawLines.RemoveAt(0);
+                }
+            }
+            RawLog.Text = string.Join(Environment.NewLine, _rawLines.ToArray());
+            RawLog.ScrollToEnd();
+            UpdateRawHint();
         }
 
         private void ClearRaw_Click(object sender, RoutedEventArgs e)
         {
             _rawLines.Clear();
+            _rawBacklog.Clear();
+            _rawSkipped = 0;
             RawLog.Text = "";
-            RawHint.Text = "未接收数据";
+            UpdateRawHint();
         }
 
         // ------------------------------------------------------------------
@@ -1601,7 +1687,8 @@ namespace WaterFlowDemo
                 FormatRecordValue(angle, "0.0"),
                 FormatRecordValue(pipeId, "0.0"),
                 FormatRecordValue(flow, "0.000"),
-                FormatRecordValue(zero, "0.0")
+                FormatRecordValue(zero, "0.0"),
+                FormatRecordValue(_vbatMv.HasValue ? _vbatMv.Value / 1000.0 : double.NaN, "0.000")
             });
 
             _records.Add(new MeasureRecord { Time = now, Line = line });
@@ -1726,6 +1813,7 @@ namespace WaterFlowDemo
 
             _replayMode = true;
             _parser = new SonarLineParser();
+            ResetMeterVoltage();
             SetBadge(BadgeReplayBg, BadgeReplayFg, "●  日志回放 · 测试数据");
             SideModeLabel.Text = "●  回放模式";
             StatusDot.Fill = MakeBrush(0xD9, 0x8A, 0x00);

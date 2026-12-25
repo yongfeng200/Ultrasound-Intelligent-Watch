@@ -1,4 +1,4 @@
-[2026-11-20 17:50:17]	[info] incremental build: 33 source files changed
+[2026-12-08 13:04:55]	[info] incremental build: 33 source files changed
 These source files will be recompiled
 ---
 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\UserSrc\Filter.c': object (.o) file not exist
@@ -35,17 +35,6 @@ These source files will be recompiled
 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\target\sonar.S': object (.o) file not exist
 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\target\start.S': object (.o) file not exist
 
-[2026-11-20 17:50:18]	[done]
-	build successfully !
-
-[2026-12-02 14:10:00]	[info] incremental build: 4 source files changed
-These source files will be recompiled
----
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\UserSrc\UserApp.c': source file has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\UserSrc\UserFlow.c': dependence 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\UserInc\AppConfig.h' has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\UserSrc\UserMeasure.c': source file has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\26.sonar_lcd_measure\target\main.c': source file has been changed.
-
-[2026-12-02 14:10:01]	[done]
+[2026-12-08 13:04:56]	[done]
 	build successfully !
 

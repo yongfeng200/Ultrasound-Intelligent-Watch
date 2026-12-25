@@ -1,10 +1,8 @@
-﻿# LS1D 水流速监测终端（无固定延时 / 手动零点版）
+# LS1D 水流速监测终端（无固定延时 / 手动零点版）
 
-## SONAR27 超声波诊断输入
+## 28 号串口输入
 
-27 号新版 `SONAR27_CALC` 同时发送相对飞行时间和绝对结束时间，顺序为 `seq,mean_tof_f_ps,mean_tof_b_ps,start_f_ps,start_b_ps,dtof_ps,phase_ps,cycle_ps,mean_end_f_ps,mean_end_b_ps,dtof_end_ps`。旧版九字段的 CALC 仍可回放，标为“旧协议：绝对结束时间”。
-
-“原始数据”页优先显示 CALC；只有没收到 CALC 时，才用双向 hit 3–8 重建。每个序号只计一次；若按 hit 回退，周期取自启动参数或最近的 CALC（旧固件未提供时用 `964000 ps`）。原始 hit 和 `SONAR27_ERR` 保留在串口日志里。诊断帧不会改变主流量输入，也不写入普通测量 CSV。
+“原始数据”页显示串口收到的全部行（最近 200 行），用于核对 `SONAR_DATA`、`SONAR_PTR_ERR` 等。界面按 28 号协议使用，不再提供 27 号诊断面板。
 
 
 配套 `26.sonar_lcd_measure` 固件：**直接显示芯片测到的飞行时间（约 68.5 µs）**，
@@ -51,17 +49,20 @@ WaterFlowDemo.exe --w 1600 --h 1000      # 调试用：指定窗口尺寸
 
 ### 2.2 原始数据
 
-串口收到的全部行（最近 200 行），用于核对 `SONAR_DATA`、`SONAR_PTR_ERR` 等。
+- 串口收到的全部行（最近 200 行），用于核对 `SONAR_DATA`、`SONAR_PTR_ERR` 等；
+- 右上角固定显示最近一次 `vbat_mv`（`METER_READY` / `METER_LOG` / 周期 `METER_VBAT`）；
+- 原始数据筛选新增 `METER`，可查看表状态行；串口行很多时，上电日志会先被挤出显示窗口。
 
 ### 2.3 记录导出
 
 - 开始记录：在 exe 同目录 `记录\` 下新建 `LS1D_yyyyMMdd_HHmmss.csv`，每帧追加一行；
 - 导出 CSV / 打开文件夹。
+- 最后一列 `电压(V)` 来自 28 号的 `vbat_mv`；固件每 10 秒更新一次，逐帧行会带上当时的最新值。
 
 CSV 列（本版没有 d 列）：
 
 ```text
-时间,序号,Tf(us),Tr(us),dT(ns),v(m/s),水温(C),温度raw,DTOF(ps),实测声速(m/s),理论声速(m/s),L(mm),角度(deg),内径(mm),流量(m3/h),零点(ns)
+时间,序号,Tf(us),Tr(us),dT(ns),v(m/s),水温(C),温度raw,DTOF(ps),实测声速(m/s),理论声速(m/s),L(mm),角度(deg),内径(mm),流量(m3/h),零点(ns),电压(V)
 ```
 
 > 温度暂不测试，`水温(C)` / `温度raw` 两列会是空值。
@@ -118,6 +119,7 @@ C:\Windows\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe WaterFlowDemo.csproj /
 | `MainWindow.xaml` / `.xaml.cs` | 三页界面、串口、零点、流速/流量 |
 | `FlowMath.cs` | `v = L/(2cosθ)·ΔT/(Tf·Tr)`、流量 |
 | `SonarParser.cs` | `SONAR_DATA` / `tof_f`/`tof_b` 解析与去重 |
+| `MeterLineParser.cs` | 读取 `METER_*` 行里的 `vbat_mv` |
 | `SerialLink.cs` / `SerialPorts.cs` | 串口读取/枚举 |
 | `Temperature.cs` | 温度换算（本版界面已隐藏） |
 | `SelfTest.cs` | `--selftest` 自检 |

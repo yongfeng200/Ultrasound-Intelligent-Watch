@@ -1,4 +1,4 @@
-[2026-11-28 16:09:05]	[info] incremental build: 25 source files changed
+[2026-12-08 13:00:36]	[info] incremental build: 25 source files changed
 These source files will be recompiled
 ---
 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\UserSrc\GlobalDef.c': object (.o) file not exist
@@ -27,22 +27,6 @@ These source files will be recompiled
 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\target\sonar.S': object (.o) file not exist
 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\target\start.S': object (.o) file not exist
 
-[2026-11-28 16:09:06]	[done]
-	build successfully !
-
-[2026-12-01 20:50:29]	[info] incremental build: 6 source files changed
-These source files will be recompiled
----
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\UserSrc\SonarDiag.c': source file has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\UserSrc\UserClock.c': source file has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\driver\ls1d_std_flash.c': dependence 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\UserInc\UserClock.h' has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\driver\ls1d_std_timer.c': dependence 'd:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\UserInc\UserClock.h' has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\target\ls1d_std_Interrupt.c': source file has been changed.
-'d:\WorkSpace2\上海电机学院\龙芯智能水表\LS1D-DEV-005-基于VScode的开发板例程\demo-window\demo-window\27.sonar_ultrasonic_diagnostic\target\main.c': source file has been changed.
-
-[2026-12-01 20:50:29]	[done]
-	build successfully !
-
-[2026-12-01 20:53:08]	[done]
+[2026-12-08 13:00:37]	[done]
 	build successfully !
 
